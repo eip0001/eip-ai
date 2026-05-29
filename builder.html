@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EIP.AI — Agent Builder</title>
+<link rel="icon" type="image/png" href="favicon.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#faf8f4;--bg2:#f2efe9;--bg3:#eae7e0;--ink:#000000;--ink2:#3d3a35;--ink3:#7a7570;--rule:rgba(10,10,8,0.09);--blue:#2563eb;--green:#16a34a;--sans:'Geist',system-ui,sans-serif;--mono:'Geist Mono',monospace}
+html.dark{--bg:#0d0d0b;--bg2:#161614;--bg3:#1e1e1b;--ink:#ffffff;--ink2:#d4d0c8;--ink3:#8a8680;--rule:rgba(240,237,230,0.09)}
+html.dark nav{background:rgba(13,13,11,0.92)}
+html.dark .chat-wrap,.dark .msg-ai,.dark .config-box,.dark .code-box{background:var(--bg2)}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.6;height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;transition:background .2s,color .2s;overflow:hidden}
+
+nav{height:52px;background:rgba(250,248,244,0.92);border-bottom:1px solid var(--rule);display:flex;align-items:center;justify-content:space-between;padding:0 2rem;flex-shrink:0;backdrop-filter:blur(12px);z-index:10}
+.n-logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.n-logo img{height:24px;border-radius:2px}
+.n-logo span{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+.n-r{display:flex;align-items:center;gap:1.5rem}
+.n-r a{font-family:var(--mono);font-size:11px;color:var(--ink3);text-decoration:none;transition:color .15s}
+.n-r a:hover{color:var(--ink)}
+#dbtn{font-family:var(--mono);font-size:13px;color:var(--ink3);background:none;border:none;cursor:pointer}
+
+.main{flex:1;display:grid;grid-template-columns:1fr 380px;overflow:hidden;min-height:0}
+
+/* CHAT */
+.chat-col{display:flex;flex-direction:column;border-right:1px solid var(--rule);overflow:hidden}
+.chat-header{padding:1rem 1.5rem;border-bottom:1px solid var(--rule);flex-shrink:0}
+.ch-title{font-size:13px;font-weight:500;color:var(--ink);margin-bottom:2px}
+.ch-sub{font-family:var(--mono);font-size:10px;color:var(--ink3)}
+.chat-messages{flex:1;overflow-y:auto;padding:1rem 1.5rem;display:flex;flex-direction:column;gap:.75rem}
+.chat-messages::-webkit-scrollbar{width:2px}
+.chat-messages::-webkit-scrollbar-thumb{background:var(--rule)}
+.msg{max-width:82%;line-height:1.65}
+.msg-ai{align-self:flex-start;background:var(--bg2);border:1px solid var(--rule);border-radius:3px 12px 12px 3px;padding:10px 14px;font-size:13px;color:var(--ink)}
+.msg-user{align-self:flex-end;background:var(--ink);color:var(--bg);border-radius:12px 3px 3px 12px;padding:10px 14px;font-size:13px}
+.msg-ai.typing::after{content:'▋';animation:blink .7s step-end infinite;color:var(--ink3)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.chat-input-wrap{padding:.75rem 1.5rem;border-top:1px solid var(--rule);display:flex;gap:.75rem;flex-shrink:0}
+.chat-input{flex:1;background:var(--bg2);border:1px solid var(--rule);border-radius:3px;padding:9px 12px;font-family:var(--sans);font-size:13px;color:var(--ink);outline:none;transition:border-color .15s;resize:none;max-height:100px;min-height:40px}
+.chat-input:focus{border-color:var(--blue)}
+.chat-input::placeholder{color:var(--ink3)}
+.send-btn{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:var(--bg);border:none;padding:9px 16px;border-radius:3px;cursor:pointer;flex-shrink:0;align-self:flex-end;transition:opacity .15s}
+.send-btn:hover{opacity:.8}
+.send-btn:disabled{opacity:.35;cursor:not-allowed}
+
+/* OUTPUT */
+.output-col{display:flex;flex-direction:column;overflow:hidden}
+.output-tabs{display:flex;border-bottom:1px solid var(--rule);flex-shrink:0}
+.otab{flex:1;padding:12px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);cursor:pointer;text-align:center;border-bottom:2px solid transparent;transition:all .15s}
+.otab:hover{color:var(--ink2)}
+.otab.on{color:var(--blue);border-bottom-color:var(--blue)}
+.output-body{flex:1;overflow-y:auto;padding:1rem}
+.output-body::-webkit-scrollbar{width:2px}
+.output-body::-webkit-scrollbar-thumb{background:var(--rule)}
+
+/* AGENT CARD */
+.agent-card{background:var(--bg2);border:1px solid var(--rule);border-radius:3px;padding:1rem;margin-bottom:.75rem}
+.ac-label{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);margin-bottom:.5rem}
+.ac-val{font-size:13px;color:var(--ink);font-weight:500}
+.ac-sub{font-size:11px;color:var(--ink2);margin-top:2px}
+.agent-summary{background:var(--bg2);border:1px solid var(--rule);border-radius:3px;overflow:hidden;margin-bottom:.75rem}
+.as-head{padding:10px 12px;background:var(--bg3);border-bottom:1px solid var(--rule);font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);display:flex;justify-content:space-between;align-items:center}
+.as-body{padding:10px 12px}
+.as-row{display:flex;justify-content:space-between;padding:3px 0;font-size:12px;border-bottom:1px solid rgba(0,0,0,.04)}
+.as-row:last-child{border-bottom:none}
+.as-row span:first-child{color:var(--ink3)}
+.as-row span:last-child{color:var(--ink);font-family:var(--mono);font-size:11px}
+
+/* CODE */
+.code-box{background:#0d0d0b;border-radius:3px;overflow:hidden;margin-bottom:.75rem;font-family:var(--mono)}
+.code-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#161614;border-bottom:1px solid rgba(255,255,255,.06)}
+.code-title{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:rgba(240,237,230,.45)}
+.copy-btn{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:rgba(240,237,230,.4);background:none;border:none;cursor:pointer;padding:0;font-family:var(--mono);transition:color .15s}
+.copy-btn:hover{color:rgba(240,237,230,.8)}
+.code-body{padding:12px;font-size:11px;line-height:1.7;color:rgba(240,237,230,.75);overflow-x:auto;white-space:pre}
+.code-body .ck{color:#7dd3fc}.code-body .cv{color:#86efac}.code-body .cs{color:#fde68a}.code-body .cc{color:#9ca3af}
+
+/* DOWNLOAD */
+.dl-btn{width:100%;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:var(--bg);border:none;padding:10px;border-radius:3px;cursor:pointer;transition:opacity .15s;margin-bottom:.5rem}
+.dl-btn:hover{opacity:.8}
+.dl-btn.secondary{background:none;color:var(--ink2);border:1px solid var(--rule)}
+.dl-btn.secondary:hover{color:var(--ink);border-color:var(--ink3)}
+.empty-state{text-align:center;padding:2rem 1rem;font-size:12px;color:var(--ink3);line-height:1.8}
+.empty-state .big{font-size:28px;margin-bottom:.5rem}
+
+@media(max-width:760px){
+  .main{grid-template-columns:1fr}
+  .output-col{display:none}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="n-logo">
+    <img src="logo.png" alt="EIP.AI"/>
+    <span>/ agent builder</span>
+  </a>
+  <div class="n-r">
+    <button id="dbtn" onclick="toggleDark()">◑</button>
+    <a href="index.html">← eip.ai</a>
+  </div>
+</nav>
+
+<div class="main">
+
+  <!-- CHAT -->
+  <div class="chat-col">
+    <div class="chat-header">
+      <div class="ch-title">design your agent</div>
+      <div class="ch-sub">answer questions · get working code · deploy anywhere</div>
+    </div>
+    <div class="chat-messages" id="chat-msgs"></div>
+    <div class="chat-input-wrap">
+      <textarea class="chat-input" id="chat-input" placeholder="type your answer..." rows="1"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMsg()">send →</button>
+    </div>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="output-col">
+    <div class="output-tabs">
+      <div class="otab on" onclick="switchTab('summary',this)">summary</div>
+      <div class="otab" onclick="switchTab('env',this)">.env</div>
+      <div class="otab" onclick="switchTab('code',this)">agent.js</div>
+    </div>
+    <div class="output-body" id="output-body">
+      <div class="empty-state">
+        <div class="big">🤖</div>
+        <div>your agent config will<br/>appear here as you chat.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── DARK MODE ─────────────────────────────────────────────────────
+function toggleDark(){const d=document.documentElement.classList.toggle('dark');localStorage.setItem('eip_dark',d?'1':'0');document.getElementById('dbtn').textContent=d?'◐':'◑'}
+(()=>{const s=localStorage.getItem('eip_dark');const p=window.matchMedia('(prefers-color-scheme:dark)').matches;if(s==='1'||(s===null&&p)){document.documentElement.classList.add('dark');document.getElementById('dbtn').textContent='◐'}})();
+
+// ── AGENT CONFIG ──────────────────────────────────────────────────
+const agent = {
+  name: '', role: '', chain: 'base', rpc: '',
+  strategy: '', maxTxEth: '0.005', maxGas: '0.01',
+  interval: '60', deepInterval: '15',
+  tweetEnabled: false, tweetOn: [],
+  description: '',
+};
+
+// ── QUESTIONS FLOW ────────────────────────────────────────────────
+const QUESTIONS = [
+  {
+    key: 'name',
+    ask: "let's build your agent. what's its name?",
+    hint: 'e.g. "Arbitrage Scout", "Gas Oracle", "Yield Hunter"',
+    parse: v => v.trim(),
+  },
+  {
+    key: 'role',
+    ask: (a) => `good. what does ${a.name} do? describe its purpose in one sentence.`,
+    hint: 'e.g. "monitors gas prices and executes when optimal"',
+    parse: v => v.trim(),
+  },
+  {
+    key: 'chain',
+    ask: () => 'which blockchain should it operate on?',
+    hint: 'base / ethereum / arbitrum / optimism / polygon',
+    parse: v => v.toLowerCase().trim(),
+    options: ['base','ethereum','arbitrum','optimism','polygon'],
+  },
+  {
+    key: 'strategy',
+    ask: (a) => `how should ${a.name} decide when to act? describe its decision logic.`,
+    hint: 'e.g. "execute when gas < 0.003 gwei and price momentum positive"',
+    parse: v => v.trim(),
+  },
+  {
+    key: 'maxTxEth',
+    ask: () => 'what is the maximum ETH per transaction? (safety limit)',
+    hint: 'e.g. 0.01 — recommended to start small',
+    parse: v => parseFloat(v.replace(/[^0-9.]/g,''))||0.005,
+  },
+  {
+    key: 'interval',
+    ask: () => 'how often should it check the chain? (seconds)',
+    hint: '30 = every 30s · 60 = every minute · 300 = every 5 min',
+    parse: v => parseInt(v)||60,
+  },
+  {
+    key: 'tweetEnabled',
+    ask: (a) => `should ${a.name} post to X/Twitter when it acts?`,
+    hint: 'yes / no',
+    parse: v => v.toLowerCase().startsWith('y'),
+  },
+  {
+    key: '_done',
+    ask: (a) => `perfect. ${a.name} is ready.\n\nchain: ${a.chain}\ninterval: ${a.interval}s\nmax tx: ${a.maxTxEth} ETH\ntweets: ${a.tweetEnabled?'yes':'no'}\n\nyour config and code are ready on the right. download and deploy.`,
+    hint: null,
+    parse: () => true,
+    final: true,
+  },
+];
+
+let step = 0;
+let waitingForInput = false;
+let currentTab = 'summary';
+
+// ── CHAT ──────────────────────────────────────────────────────────
+function addMsg(text, role) {
+  const msgs = document.getElementById('chat-msgs');
+  const d = document.createElement('div');
+  d.className = `msg msg-${role}`;
+  d.textContent = text;
+  msgs.appendChild(d);
+  msgs.scrollTop = msgs.scrollHeight;
+  return d;
+}
+
+function addAiTyping() {
+  const msgs = document.getElementById('chat-msgs');
+  const d = document.createElement('div');
+  d.className = 'msg msg-ai typing';
+  d.textContent = '';
+  msgs.appendChild(d);
+  msgs.scrollTop = msgs.scrollHeight;
+  return d;
+}
+
+async function typeMsg(el, text, speed = 18) {
+  el.classList.remove('typing');
+  el.textContent = '';
+  for (const ch of text) {
+    el.textContent += ch;
+    document.getElementById('chat-msgs').scrollTop = 9999;
+    await sleep(speed + Math.random() * 10);
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function askQuestion(q) {
+  await sleep(400);
+  const el = addAiTyping();
+  const text = typeof q.ask === 'function' ? q.ask(agent) : q.ask;
+  await typeMsg(el, text);
+  if (q.hint) {
+    await sleep(200);
+    const hint = addAiTyping();
+    hint.style.fontSize = '11px';
+    hint.style.color = 'var(--ink3)';
+    await typeMsg(hint, '→ ' + q.hint, 12);
+  }
+  waitingForInput = true;
+  document.getElementById('chat-input').focus();
+}
+
+async function sendMsg() {
+  if (!waitingForInput) return;
+  const inp = document.getElementById('chat-input');
+  const val = inp.value.trim();
+  if (!val) return;
+
+  waitingForInput = false;
+  inp.value = '';
+  inp.style.height = 'auto';
+  document.getElementById('send-btn').disabled = true;
+
+  addMsg(val, 'user');
+
+  const q = QUESTIONS[step];
+  agent[q.key] = q.parse(val);
+
+  step++;
+  updateOutput();
+
+  if (step < QUESTIONS.length) {
+    document.getElementById('send-btn').disabled = false;
+    await askQuestion(QUESTIONS[step]);
+  } else {
+    document.getElementById('send-btn').disabled = true;
+    document.getElementById('chat-input').placeholder = 'agent design complete';
+  }
+}
+
+// auto-resize textarea
+document.getElementById('chat-input').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+});
+
+// ── OUTPUT ────────────────────────────────────────────────────────
+function switchTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll('.otab').forEach(t => t.classList.remove('on'));
+  el.classList.add('on');
+  updateOutput();
+}
+
+function updateOutput() {
+  const body = document.getElementById('output-body');
+  if (currentTab === 'summary') renderSummary(body);
+  else if (currentTab === 'env')  renderEnv(body);
+  else if (currentTab === 'code') renderCode(body);
+}
+
+function renderSummary(body) {
+  if (!agent.name) {
+    body.innerHTML = '<div class="empty-state"><div class="big">🤖</div><div>your agent config will<br/>appear here as you chat.</div></div>';
+    return;
+  }
+  const RPC_MAP = { base:'https://mainnet.base.org', ethereum:'https://eth.llamarpc.com', arbitrum:'https://arb1.arbitrum.io/rpc', optimism:'https://mainnet.optimism.io', polygon:'https://polygon-rpc.com' };
+  const rows = [
+    ['name', agent.name || '—'],
+    ['role', agent.role || '—'],
+    ['chain', agent.chain || '—'],
+    ['rpc', RPC_MAP[agent.chain] || 'custom'],
+    ['strategy', (agent.strategy || '—').slice(0,40)+(agent.strategy?.length>40?'...':'')],
+    ['max tx', agent.maxTxEth + ' ETH'],
+    ['interval', agent.interval + 's'],
+    ['deep analysis', agent.deepInterval + ' min'],
+    ['tweets', agent.tweetEnabled ? 'enabled' : 'disabled'],
+  ];
+
+  body.innerHTML = `
+    <div class="agent-summary">
+      <div class="as-head"><span>${agent.name || 'unnamed agent'}</span><span style="color:var(--blue)">configuring...</span></div>
+      <div class="as-body">${rows.map(([k,v])=>`<div class="as-row"><span>${k}</span><span>${v}</span></div>`).join('')}</div>
+    </div>
+    ${step >= QUESTIONS.length ? `
+    <button class="dl-btn" onclick="downloadAll()">↓ download agent package</button>
+    <button class="dl-btn secondary" onclick="downloadEnv()">↓ .env only</button>
+    <button class="dl-btn secondary" onclick="downloadCode()">↓ agent.js only</button>
+    ` : `<div style="font-size:11px;color:var(--ink3);text-align:center;padding:.5rem">answer ${QUESTIONS.length - step} more questions to complete</div>`}
+  `;
+}
+
+function renderEnv(body) {
+  if (!agent.name) { body.innerHTML = '<div class="empty-state"><div style="font-size:11px;color:var(--ink3)">chat to generate config</div></div>'; return; }
+  const RPC_MAP = { base:'https://mainnet.base.org', ethereum:'https://eth.llamarpc.com', arbitrum:'https://arb1.arbitrum.io/rpc', optimism:'https://mainnet.optimism.io', polygon:'https://polygon-rpc.com' };
+  const env = generateEnv(RPC_MAP);
+  body.innerHTML = `
+    <div class="code-box">
+      <div class="code-head"><span class="code-title">.env</span><button class="copy-btn" onclick="copyText(\`${env.replace(/`/g,'\\`')}\`)">copy</button></div>
+      <div class="code-body">${syntaxEnv(env)}</div>
+    </div>
+    ${step >= QUESTIONS.length ? `<button class="dl-btn" onclick="downloadEnv()">↓ download .env</button>` : ''}
+  `;
+}
+
+function renderCode(body) {
+  if (!agent.name) { body.innerHTML = '<div class="empty-state"><div style="font-size:11px;color:var(--ink3)">chat to generate code</div></div>'; return; }
+  const code = generateCode();
+  const preview = code.slice(0, 1200) + (code.length > 1200 ? '\n// ... (download for full file)' : '');
+  body.innerHTML = `
+    <div class="code-box">
+      <div class="code-head"><span class="code-title">agent.js</span><button class="copy-btn" onclick="copyText(\`${code.replace(/`/g,'\\`').slice(0,500)}\`)">copy</button></div>
+      <div class="code-body">${escHtml(preview)}</div>
+    </div>
+    ${step >= QUESTIONS.length ? `<button class="dl-btn" onclick="downloadCode()">↓ download agent.js</button>` : ''}
+  `;
+}
+
+// ── CODE GENERATORS ───────────────────────────────────────────────
+function generateEnv(RPC_MAP) {
+  const rpc = RPC_MAP?.[agent.chain] || 'https://mainnet.base.org';
+  return `# ${agent.name} — Agent Config
+# Generated by EIP.AI Agent Builder
+
+# ── REQUIRED ──────────────────────────────────────────
+# Your agent wallet private key (generate a new one!)
+AGENT_PRIVATE_KEY=0x_your_private_key_here
+
+# Anthropic API key for deep analysis
+ANTHROPIC_API_KEY=sk-ant-...
+
+# ── CHAIN ─────────────────────────────────────────────
+BASE_RPC=${rpc}
+CHAIN=${agent.chain}
+
+# ── SAFETY LIMITS ─────────────────────────────────────
+MAX_TX_ETH=${agent.maxTxEth}
+MAX_GAS=0.01
+
+# ── TIMING ────────────────────────────────────────────
+FAST_INTERVAL_MS=${parseInt(agent.interval) * 1000}
+DEEP_INTERVAL_MS=${parseInt(agent.deepInterval) * 60 * 1000}
+
+# ── TREASURY ──────────────────────────────────────────
+TREASURY=0x78196D00189d3FeEaD2Fba8c4B5e5d5F2b6fb0c9
+
+# ── SERVER ────────────────────────────────────────────
+PORT=3001
+AGENT_TOKEN=your_secret_token_here
+${agent.tweetEnabled ? `
+# ── X/TWITTER ─────────────────────────────────────────
+X_API_KEY=
+X_API_SECRET=
+X_ACCESS_TOKEN=
+X_ACCESS_TOKEN_SECRET=
+` : ''}`;
+}
+
+function generateCode() {
+  const RPC_MAP = { base:'https://mainnet.base.org', ethereum:'https://eth.llamarpc.com', arbitrum:'https://arb1.arbitrum.io/rpc', optimism:'https://mainnet.optimism.io', polygon:'https://polygon-rpc.com' };
+  const rpc = RPC_MAP[agent.chain] || 'https://mainnet.base.org';
+  return `// ${agent.name}
+// ${agent.role}
+// Generated by EIP.AI Agent Builder — eipagent.org
+// Chain: ${agent.chain} | Interval: ${agent.interval}s | Max TX: ${agent.maxTxEth} ETH
+
+require('dotenv').config();
+const { ethers }   = require('ethers');
+const Anthropic     = require('@anthropic-ai/sdk');
+const fs            = require('fs');
+const path          = require('path');
+
+// ── CONFIG ──────────────────────────────────────────────────────
+const AGENT_NAME    = '${agent.name}';
+const CHAIN         = '${agent.chain}';
+const BASE_RPC      = process.env.BASE_RPC || '${rpc}';
+const PRIVATE_KEY   = process.env.AGENT_PRIVATE_KEY;
+const MAX_TX_ETH    = parseFloat(process.env.MAX_TX_ETH  || '${agent.maxTxEth}');
+const MAX_GAS_GWEI  = parseFloat(process.env.MAX_GAS     || '0.01');
+const FAST_MS       = parseInt(process.env.FAST_INTERVAL_MS || '${parseInt(agent.interval)*1000}');
+const DEEP_MS       = parseInt(process.env.DEEP_INTERVAL_MS || '${parseInt(agent.deepInterval)*60*1000}');
+const TREASURY      = process.env.TREASURY || '0x78196D00189d3FeEaD2Fba8c4B5e5d5F2b6fb0c9';
+const STATE_FILE    = path.join(__dirname, 'data', 'state.json');
+
+// ── SETUP ───────────────────────────────────────────────────────
+const provider = new ethers.JsonRpcProvider(BASE_RPC);
+const wallet   = PRIVATE_KEY ? new ethers.Wallet(PRIVATE_KEY, provider) : null;
+const ai       = process.env.ANTHROPIC_API_KEY
+  ? new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+  : null;
+
+// ── MEMORY ──────────────────────────────────────────────────────
+function loadState() {
+  try {
+    fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
+    return JSON.parse(fs.readFileSync(STATE_FILE));
+  } catch {
+    return { cycles: 0, actions: 0, memory: [], decisions: [] };
+  }
+}
+function saveState(s) {
+  fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
+  fs.writeFileSync(STATE_FILE, JSON.stringify(s, null, 2));
+}
+
+// ── OBSERVE ─────────────────────────────────────────────────────
+async function observe() {
+  try {
+    const [blockNum, feeData] = await Promise.all([
+      provider.getBlockNumber(),
+      provider.getFeeData(),
+    ]);
+    const block     = await provider.getBlock(blockNum);
+    const gasGwei   = parseFloat(ethers.formatUnits(feeData.gasPrice, 'gwei'));
+    const balance   = wallet ? parseFloat(ethers.formatEther(await provider.getBalance(wallet.address))) : 0;
+    return { blockNum, gasGwei: parseFloat(gasGwei.toFixed(6)), txCount: block?.transactions?.length || 0, balance };
+  } catch(e) {
+    console.error('[observe]', e.message);
+    return { blockNum: 0, gasGwei: 0.005, txCount: 50, balance: 0 };
+  }
+}
+
+// ── FAST REASONING ──────────────────────────────────────────────
+function fastReason(obs) {
+  // ${agent.strategy || 'monitor chain conditions'}
+  const { gasGwei, txCount, balance } = obs;
+  
+  if (balance < 0.002)
+    return { action: 'ALERT', detail: 'balance low — needs refund', confidence: 95 };
+  if (gasGwei > MAX_GAS_GWEI)
+    return { action: 'HOLD', detail: \`gas \${gasGwei} gwei — above limit\`, confidence: 90 };
+  if (gasGwei < 0.003 && txCount < 80)
+    return { action: 'EXECUTE', detail: \`optimal: gas \${gasGwei}, \${txCount} tx/block\`, confidence: 85 };
+  if (txCount > 150)
+    return { action: 'MONITOR', detail: \`congested: \${txCount} tx/block\`, confidence: 70 };
+  
+  return { action: 'MONITOR', detail: 'watching conditions', confidence: 65 };
+}
+
+// ── DEEP REASONING ──────────────────────────────────────────────
+async function deepReason(obs, state) {
+  if (!ai) return null;
+  try {
+    const res = await ai.messages.create({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 300,
+      messages: [{
+        role: 'user',
+        content: \`You are \${AGENT_NAME}, an autonomous agent on \${CHAIN}.
+Role: ${agent.role}
+Strategy: ${agent.strategy || 'monitor and execute when conditions are optimal'}
+
+Current state:
+- Block: \${obs.blockNum}
+- Gas: \${obs.gasGwei} gwei
+- Tx/block: \${obs.txCount}
+- Balance: \${obs.balance} ETH
+- Cycles: \${state.cycles}
+
+Safety: max tx \${MAX_TX_ETH} ETH, max gas \${MAX_GAS_GWEI} gwei
+
+Respond only with JSON:
+{"action":"HOLD|MONITOR|EXECUTE|ALERT","detail":"8-word description","confidence":75,"txData":null}\`,
+      }],
+    });
+    return JSON.parse(res.content[0].text.replace(/\`\`\`json|\`\`\`/g,'').trim());
+  } catch(e) {
+    console.error('[deep]', e.message);
+    return null;
+  }
+}
+
+// ── EXECUTE TX ──────────────────────────────────────────────────
+async function executeTx(txData) {
+  if (!wallet || !txData) return null;
+  const value = parseFloat(txData.value || '0');
+  if (value > MAX_TX_ETH) { console.log('[tx] blocked: exceeds MAX_TX_ETH'); return null; }
+  const feeData = await provider.getFeeData();
+  if (parseFloat(ethers.formatUnits(feeData.gasPrice,'gwei')) > MAX_GAS_GWEI) { console.log('[tx] blocked: gas too high'); return null; }
+  try {
+    const tx = await wallet.sendTransaction({ to: txData.to, value: ethers.parseEther(String(value)) });
+    console.log(\`[tx] sent: \${tx.hash}\`);
+    const receipt = await tx.wait();
+    return { hash: tx.hash, block: receipt.blockNumber };
+  } catch(e) { console.error('[tx]', e.message); return null; }
+}
+
+// ── MAIN CYCLE ──────────────────────────────────────────────────
+let state = loadState();
+let lastDeep = 0;
+
+async function cycle() {
+  const obs   = await observe();
+  state.memory = [obs, ...state.memory].slice(0, 20);
+
+  const fast  = fastReason(obs);
+  const deep  = Date.now() - lastDeep > DEEP_MS ? await deepReason(obs, state) : null;
+  if (deep) lastDeep = Date.now();
+
+  const decision = deep || fast;
+  console.log(\`[cycle \${state.cycles}] \${decision.action} (\${decision.confidence}%) — \${decision.detail}\`);
+
+  let txResult = null;
+  if (decision.action === 'EXECUTE' && decision.txData) {
+    txResult = await executeTx(decision.txData);
+    if (txResult) state.actions++;
+  }
+
+  state.decisions = [{ ...decision, blockNum: obs.blockNum, ts: new Date().toISOString() }, ...state.decisions].slice(0, 50);
+  state.cycles++;
+  saveState(state);
+
+  // Save current state for API
+  fs.mkdirSync(path.join(__dirname,'data'),{recursive:true});
+  fs.writeFileSync(path.join(__dirname,'data','current.json'), JSON.stringify({ decision, obs, state: { cycles: state.cycles, actions: state.actions, balance: obs.balance } }, null, 2));
+}
+
+// ── START ───────────────────────────────────────────────────────
+async function start() {
+  console.log(\`\${AGENT_NAME} starting on \${CHAIN}...\`);
+  console.log(\`wallet: \${wallet?.address || 'not configured'}\`);
+  console.log(\`max tx: \${MAX_TX_ETH} ETH | max gas: \${MAX_GAS_GWEI} gwei\`);
+  await cycle();
+  setInterval(cycle, FAST_MS);
+}
+
+start().catch(e => { console.error('fatal:', e); process.exit(1); });
+`;
+}
+
+// ── DOWNLOAD ──────────────────────────────────────────────────────
+function generateEnvText() {
+  const RPC_MAP = { base:'https://mainnet.base.org', ethereum:'https://eth.llamarpc.com', arbitrum:'https://arb1.arbitrum.io/rpc', optimism:'https://mainnet.optimism.io', polygon:'https://polygon-rpc.com' };
+  return generateEnv(RPC_MAP);
+}
+
+function downloadFile(content, filename, type='text/plain') {
+  const blob = new Blob([content], { type });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function downloadEnv()  { downloadFile(generateEnvText(), '.env'); }
+function downloadCode() { downloadFile(generateCode(), 'agent.js'); }
+function downloadAll() {
+  const name = (agent.name || 'my-agent').toLowerCase().replace(/\s+/g,'-');
+  const pkg = `{
+  "name": "${name}",
+  "version": "1.0.0",
+  "description": "${agent.role}",
+  "main": "agent.js",
+  "scripts": { "start": "node agent.js" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.24.0",
+    "dotenv": "^16.0.0",
+    "ethers": "^6.7.0"
+  }
+}`;
+  setTimeout(() => downloadFile(generateEnvText(), '.env'), 0);
+  setTimeout(() => downloadFile(generateCode(), 'agent.js'), 200);
+  setTimeout(() => downloadFile(pkg, 'package.json'), 400);
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).catch(() => {});
+}
+
+function syntaxEnv(text) {
+  return text
+    .replace(/^(#.*)$/gm, '<span class="cc">$1</span>')
+    .replace(/^([A-Z_]+)(=)/gm, '<span class="ck">$1</span><span class="cc">=</span>')
+    .replace(/=(.*?)$/gm, (m, v) => `=<span class="cv">${escHtml(v)}</span>`);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── INIT ──────────────────────────────────────────────────────────
+async function init() {
+  await sleep(500);
+  await askQuestion(QUESTIONS[0]);
+}
+
+init();
+</script>
+</body>
+</html>
